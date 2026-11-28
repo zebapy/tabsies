@@ -5,9 +5,9 @@ name: Scan tests
 on:
   push:
     branches: [main]
-    paths: [parse.js, index.html, test/**, package.json, package-lock.json, .github/workflows/scan-tests.yml]
+    paths: [parse.js, order.js, index.html, test/**, package.json, package-lock.json, .github/workflows/scan-tests.yml]
   pull_request:
-    paths: [parse.js, index.html, test/**, package.json, package-lock.json, .github/workflows/scan-tests.yml]
+    paths: [parse.js, order.js, index.html, test/**, package.json, package-lock.json, .github/workflows/scan-tests.yml]
   # Run by hand with "update baseline" ticked to save this run's numbers as the new benchmark.json.
   workflow_dispatch:
     inputs:

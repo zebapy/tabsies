@@ -102,8 +102,23 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .row { display: grid; grid-template-columns: 1fr 96px 32px; gap: 8px; align-items: center; }
 .field { display: grid; gap: 4px; }
 .label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-input[type="text"], input[type="number"] { width: 100%; min-width: 0; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-input[type="number"] { font-family: var(--mono); }
+input[type="text"], textarea { width: 100%; min-width: 0; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+textarea { font: inherit; font-size: 14px; resize: vertical; }
+input.amount { font-family: var(--mono); text-align: right; }
+input[aria-invalid="true"] { border-color: var(--warn); outline-color: var(--warn); }
+.entry { display: grid; gap: 2px; }
+.row-note, .handle-note { font-size: 13px; color: var(--muted); }
+.row-note { text-align: right; padding-right: 40px; }
+.row-note.bad, .handle-note.bad { color: var(--warn); font-weight: 600; }
+.handle-note a { color: var(--accent); font-weight: 600; word-break: break-all; }
+.tip-quick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tip-quick button { font-family: var(--mono); color: var(--accent); background: transparent; border: 1.5px solid var(--accent); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.tip-quick button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.alt-links { display: flex; gap: 16px; flex-wrap: wrap; }
+.broken { display: grid; justify-items: center; gap: 12px; text-align: center; padding-top: 48px; }
+.broken .mascot { width: 200px; }
+.broken h1 { margin: 0; }
+.broken p { margin: 0; max-width: 34ch; }
 .x { height: 36px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; cursor: pointer; }
 .link-btn { border: none; background: none; color: var(--accent); font-weight: 600; padding: 4px 0; justify-self: start; cursor: pointer; }
 .totals { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
@@ -154,6 +169,13 @@ input[type="number"] { font-family: var(--mono); }
   <button class="x" id="install-close" type="button" aria-label="Not now">×</button>
 </aside>
 
+<main class="wrap broken" id="broken" hidden>
+  <img class="mascot" src="art/sitting.png" alt="" width="260" height="216">
+  <h1>This link looks cut off</h1>
+  <p class="muted">Some chats shorten long links, so part of the order is missing. Ask the person who sent it to share it again, or to send it as a message on its own.</p>
+  <a class="btn" href="./">Split your own receipt</a>
+</main>
+
 <main class="wrap" id="friend" hidden>
   <header class="f-head">
     <h1 id="f-title"></h1>
@@ -184,14 +206,24 @@ input[type="number"] { font-family: var(--mono); }
   </header>
   <label class="drop" id="drop" for="file" data-step="home">
     <strong>Drop a receipt screenshot</strong>
-    <span class="muted">or tap to choose one, or paste it</span>
+    <span class="muted">or tap to choose one, or paste a screenshot or the order text</span>
     <span class="muted" id="status"></span>
   </label>
   <input type="file" id="file" accept="image/*" hidden>
   <input type="file" id="camera" accept="image/*" capture="environment" hidden>
   <div class="alt-actions" data-step="home">
     <label class="btn ghost camera-btn" for="camera"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</label>
-    <button class="link-btn" id="manual" type="button">Type it in instead</button>
+    <span class="alt-links">
+      <button class="link-btn" id="paste-open" type="button">Paste order text</button>
+      <button class="link-btn" id="manual" type="button">Type it in instead</button>
+    </span>
+  </div>
+  <div data-step="home">
+    <div class="card" id="paste-box" hidden>
+      <label class="label" for="paste-text">Order text</label>
+      <textarea id="paste-text" rows="6" placeholder="Paste the items and prices from your order email or app" autocapitalize="off" spellcheck="false"></textarea>
+      <button class="btn" id="paste-go" type="button">Read this order</button>
+    </div>
   </div>
   <hr class="divider" data-step="home">
   <section class="stage" data-step="home" aria-label="Example of what your friends see">
@@ -237,9 +269,16 @@ input[type="number"] { font-family: var(--mono); }
       <button class="link-btn" id="add-item" type="button">+ Add item</button>
     </div>
     <div class="card">
-      <span class="label">Tax, fees and tip</span>
+      <span class="label">Tax, fees, tip and discounts</span>
       <div id="extras" style="display:grid;gap:8px"></div>
-      <button class="link-btn" id="add-extra" type="button">+ Add fee</button>
+      <p class="muted need" id="moved" hidden></p>
+      <div class="tip-quick" id="tip-quick" role="group" aria-label="Add a tip">
+        <span class="muted">Tip</span>
+        <button type="button" data-pct="15" aria-pressed="false">15%</button>
+        <button type="button" data-pct="18" aria-pressed="false">18%</button>
+        <button type="button" data-pct="20" aria-pressed="false">20%</button>
+      </div>
+      <button class="link-btn" id="add-extra" type="button">+ Add fee or discount</button>
     </div>
     <div class="card">
       <div class="totals">
@@ -252,9 +291,9 @@ input[type="number"] { font-family: var(--mono); }
     <div class="card" id="need">
       <div id="handle-fields" style="display:grid;gap:8px">
         <p class="muted need">How can friends pay you? Fill in any you use.</p>
-        <div class="field"><label class="label" for="h-v">Venmo</label><input type="text" id="h-v" placeholder="@username" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
-        <div class="field"><label class="label" for="h-c">Cash App</label><input type="text" id="h-c" placeholder="$cashtag" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
-        <div class="field"><label class="label" for="h-p">PayPal</label><input type="text" id="h-p" placeholder="paypal.me/username" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label class="label" for="h-v">Venmo</label><input type="text" id="h-v" placeholder="@username" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="hn-v"><span class="handle-note" id="hn-v" hidden></span></div>
+        <div class="field"><label class="label" for="h-c">Cash App</label><input type="text" id="h-c" placeholder="$cashtag" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="hn-c"><span class="handle-note" id="hn-c" hidden></span></div>
+        <div class="field"><label class="label" for="h-p">PayPal</label><input type="text" id="h-p" placeholder="paypal.me/username" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="hn-p"><span class="handle-note" id="hn-p" hidden></span></div>
       </div>
       <p class="muted need" id="need-hint"></p>
     </div>
@@ -280,10 +319,10 @@ input[type="number"] { font-family: var(--mono); }
 </main>
 
 <script src="parse.js"></script>
+<script src="order.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const fmt = c => "$" + (c / 100).toFixed(2);
-const toCents = v => Math.round((parseFloat(v) || 0) * 100);
+const fmt = c => (c < 0 ? "-$" : "$") + (Math.abs(c) / 100).toFixed(2);
 
 // Analytics. Nothing loads until a project key is filled in. Clicks aren't autocaptured and the #o= part of
 // every URL is dropped before sending, so order contents and payment handles never leave the browser.
@@ -321,25 +360,14 @@ function showReferrals() {
 
 // Ways friends can pay you. Each key is the field it's stored under in the link (v predates the others).
 const METHODS = [
-  { key: "v", name: "Venmo", show: h => "@" + h,
+  { key: "v", name: "Venmo", show: h => "@" + h, profile: h => `https://venmo.com/u/${h}`,
     link: (h, cents, note) => "https://venmo.com/?" + new URLSearchParams({ txn: "pay", audience: "private", recipients: h, amount: (cents / 100).toFixed(2), note }) },
-  { key: "c", name: "Cash App", show: h => "$" + h, link: (h, cents) => `https://cash.app/$${h}/${(cents / 100).toFixed(2)}` },
-  { key: "p", name: "PayPal", show: h => "paypal.me/" + h, link: (h, cents) => `https://paypal.me/${h}/${(cents / 100).toFixed(2)}USD` },
+  { key: "c", name: "Cash App", show: h => "$" + h, profile: h => `https://cash.app/$${h}`, link: (h, cents) => `https://cash.app/$${h}/${(cents / 100).toFixed(2)}` },
+  { key: "p", name: "PayPal", show: h => "paypal.me/" + h, profile: h => `https://paypal.me/${h}`, link: (h, cents) => `https://paypal.me/${h}/${(cents / 100).toFixed(2)}USD` },
 ];
-// Accepts "@name", "$name" or a pasted profile link, and keeps only the characters a username can have.
-const cleanHandle = s => (s || "").trim().replace(/^.*(venmo\.com\/(u\/)?|cash\.app\/|paypal\.me\/)/i, "").replace(/[^A-Za-z0-9_-]/g, "");
-
-// Order data lives entirely in the link: #o=<base64url JSON>, so there's no database.
-function encodeOrder(order) {
-  const bytes = new TextEncoder().encode(JSON.stringify(order));
-  let bin = "";
-  bytes.forEach(b => { bin += String.fromCharCode(b); });
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function decodeOrder(str) {
-  const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/"));
-  return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
-}
+// What friends pay to, from what you typed in that method's field. cleanHandle, handleFrom and the link
+// encoding live in order.js.
+const handleOf = m => handleFrom($("h-" + m.key).value);
 
 /* ---------- friend view ---------- */
 function showFriend(order) {
@@ -420,6 +448,7 @@ const HOME = new URL("./", location.href).pathname;
 const CHECK = HOME + "check";
 function saveDraft() { sessionStorage.setItem("tabsies-draft", JSON.stringify(draft)); }
 function goCheck() {
+  $("moved").hidden = true;
   saveDraft();
   history.pushState(null, "", CHECK);
   route();
@@ -437,25 +466,67 @@ function route() {
   showResult();
 }
 
-function rowFor(list, entry, onChange) {
+// Each row's amount box and the note under it, so totals can mark a bad amount or show what a percent is.
+let rowParts = new Map();
+
+// Amount boxes are text, not number inputs, so a typed "18%" or "$5" reaches us instead of turning into
+// an empty value. They start empty rather than at 0.00.
+function rowFor(list, entry) {
+  const wrap = document.createElement("div");
+  wrap.className = "entry";
   const row = document.createElement("div");
   row.className = "row";
-  const name = Object.assign(document.createElement("input"), { type: "text", value: entry.name });
-  const price = Object.assign(document.createElement("input"), { type: "number", step: "0.01", value: (entry.cents / 100).toFixed(2) });
+  const isExtra = list === draft.extras;
+  const shown = entry.raw ?? (entry.cents ? (entry.cents / 100).toFixed(2) : "");
+  const name = Object.assign(document.createElement("input"), { type: "text", value: entry.name, placeholder: isExtra ? "Tax, tip or discount" : "Item" });
+  const price = Object.assign(document.createElement("input"), { type: "text", inputMode: "decimal", className: "amount", value: shown, placeholder: isExtra ? "0.00 or 18%" : "0.00", autocomplete: "off" });
   const del = Object.assign(document.createElement("button"), { type: "button", className: "x", textContent: "×" });
+  const note = Object.assign(document.createElement("span"), { className: "row-note", hidden: true });
   name.setAttribute("aria-label", "Name");
   price.setAttribute("aria-label", "Amount");
   del.setAttribute("aria-label", "Remove");
-  name.addEventListener("input", () => { entry.name = name.value; updateLink(); });
-  price.addEventListener("input", () => { entry.cents = toCents(price.value); onChange(); });
+  name.addEventListener("input", () => { entry.name = name.value; renderTotals(); });
+  price.addEventListener("input", () => { entry.raw = price.value; renderTotals(); });
+  // Once you're done typing a negative item, it moves to tax, fees and tip.
+  if (!isExtra) price.addEventListener("change", () => { if (entry.cents < 0) renderEditor(); });
   del.addEventListener("click", () => { list.splice(list.indexOf(entry), 1); renderEditor(); });
   row.append(name, price, del);
-  return row;
+  wrap.append(row, note);
+  rowParts.set(entry, { price, note });
+  return wrap;
+}
+
+// Notes under each row: a bad amount, or what a percent works out to.
+function markRows(food) {
+  rowParts.forEach(({ price, note }, entry) => {
+    price.setAttribute("aria-invalid", String(entry.invalid));
+    note.className = entry.invalid ? "row-note bad" : "row-note";
+    note.textContent = entry.invalid
+      ? draft.items.includes(entry) ? "Type a dollar amount, like 12.50." : "Type a dollar amount like 5.40, or a percent like 18%."
+      : entry.pct !== null ? `${entry.pct}% of ${fmt(food)} in items is ${fmt(entry.cents)}` : "";
+    note.hidden = !note.textContent;
+  });
+  const tip = tipEntry(draft);
+  document.querySelectorAll("#tip-quick [data-pct]").forEach(b => b.setAttribute("aria-pressed", String(tip?.pct === Number(b.dataset.pct))));
+}
+
+function setTip(pct) {
+  let tip = tipEntry(draft);
+  if (!tip) {
+    tip = { name: "Tip", cents: 0 };
+    draft.extras.push(tip);
+  }
+  tip.raw = `${pct}%`;
+  track("tip_picked", { pct });
+  renderEditor();
 }
 
 function renderTotals() {
-  const items = draft.items.reduce((s, i) => s + i.cents, 0);
-  const extras = draft.extras.reduce((s, x) => s + x.cents, 0);
+  settle(draft);
+  const order = orderFromDraft(draft);
+  const items = order.i.reduce((s, [, c]) => s + c, 0);
+  const extras = order.x;
+  markRows(foodCents(draft));
   $("t-items").textContent = fmt(items);
   $("t-extras").textContent = fmt(extras);
   $("t-total").textContent = fmt(items + extras);
@@ -469,13 +540,35 @@ function renderTotals() {
     check.className = "check bad";
     check.textContent = `Receipt says ${fmt(draft.receiptTotal)}, off by ${fmt(Math.abs(draft.receiptTotal - items - extras))}. Fix a line above.`;
   }
-  updateLink();
+  updateLink(order);
 }
 
-// The payment fields only show on the result page when none are saved, or when you tap Change.
+// Under each payment field: the page friends will pay, so you can open it and check it's you, or a
+// warning when what's typed can't be turned into one.
+function markHandles() {
+  METHODS.forEach(m => {
+    const raw = $("h-" + m.key).value;
+    const handle = handleOf(m);
+    const note = $("hn-" + m.key);
+    note.className = looksLikeEmail(raw) ? "handle-note bad" : "handle-note";
+    if (looksLikeEmail(raw)) {
+      note.textContent = m.key === "p"
+        ? "That looks like an email. PayPal links need your PayPal.Me name instead. Find it in the PayPal app under your profile, or make one at paypal.me."
+        : `That looks like an email. Type your ${m.name} username instead.`;
+    } else if (handle) {
+      const a = Object.assign(document.createElement("a"), { href: m.profile(handle), target: "_blank", rel: "noopener", textContent: m.profile(handle).replace("https://", "") });
+      note.replaceChildren("Friends pay ", a, ". Open it to check it's you.");
+    } else {
+      note.textContent = "";
+    }
+    note.hidden = !note.textContent;
+  });
+}
+
+// The payment fields only show on the result page when none are usable, one needs fixing, or you tap Change.
 let askHandles = false;
 function showResult() {
-  askHandles = !METHODS.some(m => cleanHandle($("h-" + m.key).value));
+  askHandles = !METHODS.some(handleOf) || METHODS.some(m => looksLikeEmail($("h-" + m.key).value));
   renderEditor();
   setStep("result");
 }
@@ -483,20 +576,18 @@ function showResult() {
 // The share link is rebuilt on every edit, so it's always ready to send.
 let shareUrl = "";
 let shareProps = {};
-function updateLink() {
-  const order = {
-    i: draft.items.filter(i => i.name.trim() && i.cents > 0).map(i => [i.name.trim(), i.cents]),
-    f: draft.extras.filter(x => x.cents).map(x => [x.name.trim() || "Fee", x.cents]),
-    x: draft.extras.reduce((s, x) => s + x.cents, 0),
-  };
-  const methods = METHODS.filter(m => cleanHandle($("h-" + m.key).value));
-  methods.forEach(m => { order[m.key] = cleanHandle($("h-" + m.key).value); });
-  const ready = methods.length && order.i.length;
+function updateLink(order) {
+  const methods = METHODS.filter(handleOf);
+  methods.forEach(m => { order[m.key] = handleOf(m); });
+  const badAmount = [...draft.items, ...draft.extras].some(e => e.invalid);
+  const ready = methods.length && order.i.length && !badAmount;
+  markHandles();
   $("result").hidden = !ready;
   $("need").hidden = ready && !askHandles;
   $("handle-fields").hidden = !askHandles;
   $("need-hint").hidden = ready;
-  $("need-hint").textContent = methods.length ? "Add at least one item with a price to get the link." : "Add at least one way to pay so friends can pay you.";
+  $("need-hint").textContent = badAmount ? "Fix the amount marked above to get the link."
+    : methods.length ? "Add at least one item with a price to get the link." : "Add at least one way to pay so friends can pay you.";
   $("change-handles").hidden = askHandles;
   $("change-handles").textContent = `Friends pay ${methods.map(m => m.show(order[m.key])).join(", ")} · Change`;
   saveDraft();
@@ -509,14 +600,24 @@ function updateLink() {
 }
 
 // The creator flow has three screens: home (drop a receipt), loading (reading it) and result (check it, copy the link).
-function setStep(step) {
+let step = "home";
+function setStep(next) {
+  step = next;
   document.querySelectorAll("#create [data-step]").forEach(el => { el.hidden = !el.dataset.step.split(" ").includes(step); });
   scrollTo(0, 0);
 }
 
 function renderEditor() {
-  $("items").replaceChildren(...draft.items.map(i => rowFor(draft.items, i, renderTotals)));
-  $("extras").replaceChildren(...draft.extras.map(x => rowFor(draft.extras, x, renderTotals)));
+  settle(draft);
+  const moved = moveDiscounts(draft);
+  if (moved.length) {
+    $("moved").textContent = `Moved ${moved.map(x => x.name.trim() || "a negative item").join(", ")} here, since discounts come off everyone's share like tax and fees do.`;
+    $("moved").hidden = false;
+    track("discount_moved", { count: moved.length });
+  }
+  rowParts = new Map();
+  $("items").replaceChildren(...draft.items.map(i => rowFor(draft.items, i)));
+  $("extras").replaceChildren(...draft.extras.map(x => rowFor(draft.extras, x)));
   renderTotals();
 }
 
@@ -778,14 +879,28 @@ async function readImage(file, source) {
   });
   const { data } = await worker.recognize(await prepare(file));
   await worker.terminate();
-  const parsed = parseReceipt(data.text);
+  useParsed(parseReceipt(data.text), { source, seconds: Math.round((Date.now() - started) / 1000) });
+}
+
+// Pasted order text goes through the same reader as a scan. Text with no priced items stays on the home page.
+function readText(text, source) {
+  const parsed = parseReceipt(text);
+  if (!parsed.items.length) {
+    track("receipt_text_unreadable", { source });
+    $("status").textContent = "Couldn't find items with prices in that text. Copy the part with the items and prices, or type it in.";
+    return;
+  }
+  useParsed(parsed, { source });
+}
+
+function useParsed(parsed, props) {
   draft.items = parsed.items;
   draft.extras = parsed.extras;
   draft.receiptTotal = parsed.total;
   const unpriced = parsed.items.filter(i => !i.cents).length;
   const guessed = parsed.items.find(i => i.guessed);
   draft.scanned = true;
-  track("receipt_scanned", { source, items: parsed.items.length, unpriced, guessed: Boolean(guessed), fees: parsed.extras.length, found_total: parsed.total !== null, seconds: Math.round((Date.now() - started) / 1000) });
+  track("receipt_scanned", { ...props, items: parsed.items.length, unpriced, guessed: Boolean(guessed), fees: parsed.extras.length, found_total: parsed.total !== null });
   draft.found = !parsed.items.length
     ? "Couldn't find items in that image. Add them below."
     : guessed
@@ -842,9 +957,25 @@ function showCreate() {
     const f = [...e.dataTransfer.files].find(f => f.type.startsWith("image/"));
     if (f) read(f, "drop");
   });
+  // Pasting on the home page: a screenshot is scanned, and order text (say, from a DoorDash email) goes
+  // straight to the same reader the scan uses. Pasting into a text box, or on another page, is left alone.
   window.addEventListener("paste", e => {
+    if (step !== "home" || document.activeElement.closest("input, textarea")) return;
     const f = [...e.clipboardData.files].find(f => f.type.startsWith("image/"));
+    const text = e.clipboardData.getData("text/plain");
     if (f) read(f, "paste");
+    else if (text.trim()) readText(text, "paste");
+  });
+  // Phones have nowhere to paste on the page itself, so there's a box for it.
+  $("paste-open").addEventListener("click", () => {
+    $("paste-box").hidden = false;
+    $("paste-open").hidden = true;
+    $("paste-text").focus();
+  });
+  $("paste-go").addEventListener("click", () => readText($("paste-text").value, "paste_box"));
+  $("tip-quick").addEventListener("click", e => {
+    const b = e.target.closest("[data-pct]");
+    if (b) setTip(Number(b.dataset.pct));
   });
   $("manual").addEventListener("click", () => {
     track("manual_entry_started");
@@ -863,7 +994,7 @@ function showCreate() {
 
   $("change-handles").addEventListener("click", () => {
     askHandles = true;
-    updateLink();
+    renderTotals();
     $("h-v").focus();
   });
   // Your usernames are remembered on this device only.
@@ -871,9 +1002,10 @@ function showCreate() {
   METHODS.forEach(m => {
     const input = $("h-" + m.key);
     input.value = localStorage.getItem(STORE[m.key]) || "";
+    // Saved as typed, so an email stays flagged next time instead of quietly becoming a username.
     input.addEventListener("input", () => {
-      localStorage.setItem(STORE[m.key], cleanHandle(input.value));
-      updateLink();
+      localStorage.setItem(STORE[m.key], input.value.trim());
+      renderTotals();
     });
   });
   if (new URLSearchParams(location.search).has("shared")) {
@@ -937,8 +1069,19 @@ function setupInstall() {
   });
 }
 
-const match = location.hash.match(/^#o=([A-Za-z0-9_-]+)$/);
-match ? showFriend(decodeOrder(match[1])) : showCreate();
+// Any #o= link opens the friend page. The cut-off message shows first and only goes away once the order
+// reads back whole, so a link that's broken in some way nobody thought of still gets the message, not a blank page.
+if (location.hash.startsWith("#o=")) {
+  $("broken").hidden = false;
+  const order = decodeOrder(location.hash.slice(3));
+  track(order ? "order_link_ok" : "order_link_broken", { length: location.hash.length });
+  if (order) {
+    showFriend(order);
+    $("broken").hidden = true;
+  }
+} else {
+  showCreate();
+}
 setupInstall();
 </script>
 </body>
